@@ -136,7 +136,7 @@ dialog{border:1px solid var(--line);border-radius:22px;background:#1e1822;color:
 const AREAS = { school: 'School', ball: 'Basketball', french: 'French', english: 'English', looks: 'Looks', self: 'Standards' };
 
 const PHASES = [
-  { id: 'start', name: 'Start line', from: '2027-01-01', to: '2027-01-03', goal: 'Rest, measure where you really are, set everything up.' },
+  { id: 'start', name: 'Start line', from: '2027-01-01', to: '2027-01-03', goal: 'A strong first day, then two light ones. Measure where you really are.' },
   { id: 'jan', name: 'Repair month', from: '2027-01-04', to: '2027-01-24', goal: 'Rebuild calculus from the ground up, code without help, learn to land and jump well.' },
   { id: 'spring', name: 'Semester 2', from: '2027-01-25', to: '2027-05-28', goal: 'Average of 95+. Two leg sessions a week without missing. Speak French every week.' },
   { id: 'recover', name: 'Recovery week', from: '2027-05-29', to: '2027-06-06', goal: 'Finish any pending exams, sleep, test your numbers.' },
@@ -159,15 +159,16 @@ const WORD = T('word', 'self', ALL, '21:20', 5, 'Kept my word today', 'You did w
 const REVIEW = T('review', 'self', [0], '18:00', 30, 'Weekly review', 'Read your good moments, write your screen time, choose next week: normal or heavy.', [0]);
 const LEGS = (at, from) => T('legs', 'ball', [1, 4], at, 50, 'Legs and jumps', 'The app guides you set by set. Never two days in a row.', [1], from);
 
+const SHOOT = days => T('shoot', 'ball', days, '15:45', 120, 'Easy shooting', '', days[0] === 6 ? days : []);
 const WEEK = {
-  start: [PM, WORD],
+  start: [AM('07:30'), T('speak', 'french', [6, 0], '11:00', 20, 'French out loud', '', [6, 0]), SHOOT([6, 0]), WORD, PM],
   jan: [AM('08:00'),
     T('calc', 'school', WD, '09:00', 90, 'Calculus repair', '', WD),
     T('code', 'school', WD, '11:00', 60, 'Code alone', '', []),
     LEGS('17:15'),
     T('court', 'ball', [2, 3, 6], '17:10', 115, 'Court', 'Includes the walk there and back.', [6]),
     T('speak', 'french', [1, 2, 3, 4], '19:30', 25, 'French out loud', '', []),
-    WORD, PM, REVIEW],
+    SHOOT([0]), WORD, PM, REVIEW],
   spring: [AM('06:00'),
     T('bus', 'french', WD, '07:00', 40, 'French on the bus', 'Audio you downloaded at home. Duolingo counts as the extra, not the main thing.', WD),
     T('study', 'school', WD, '15:30', 90, 'Study block', '', WD),
@@ -176,19 +177,19 @@ const WEEK = {
     T('court2', 'ball', [3], '17:10', 115, 'Court', 'Includes the walk there and back.', [], '2027-02-08'),
     T('speak', 'french', [1, 2, 3, 4], '19:30', 25, 'French out loud', '', [], '2027-02-08'),
     T('deep', 'school', [6], '09:00', 120, 'Deep study', 'One hour of calculus, one hour of code. Redo everything you got wrong this week.', [6]),
-    WORD, PM, REVIEW],
+    SHOOT([0]), WORD, PM, REVIEW],
   brk: [AM('08:00'), LEGS('17:30'),
     T('court', 'ball', [2, 3, 6], '17:10', 115, 'Court', 'Includes the walk there and back.', [6]),
     T('speak', 'french', [1, 2, 3, 4], '19:30', 25, 'French out loud', '', []),
-    WORD, PM, REVIEW],
-  recover: [AM('08:00'), WORD, PM, REVIEW],
+    SHOOT([0]), WORD, PM, REVIEW],
+  recover: [AM('08:00'), SHOOT([0]), WORD, PM, REVIEW],
   summer: [AM('07:00'), LEGS('08:00'),
     T('proj', 'school', WD, '10:00', 90, 'Coding project', 'One project all summer that you could show someone.', []),
     T('eng', 'english', WD, '11:45', 45, 'English exam practice', 'One section a day, timed.', [1, 3]),
     T('speak', 'french', WD, '17:15', 30, 'French out loud', '', []),
     T('court', 'ball', [2, 3, 5, 6], '18:10', 125, 'Court', 'After the worst heat. Take water. Includes the walk.', [6]),
-    WORD, PM, REVIEW],
-  close: [AM('08:00'), WORD, PM, REVIEW]
+    SHOOT([0]), WORD, PM, REVIEW],
+  close: [AM('08:00'), SHOOT([0]), WORD, PM, REVIEW]
 };
 
 
@@ -212,10 +213,24 @@ const JAN = {
 const JOBS = ['Move after every pass. Never stand still.', 'Talk on every defensive play: ball, screen, help.', 'Take every open shot, make or miss.', 'Decide within two seconds: shoot, pass or drive.'];
 const SPEAK = { 1: 'Shadow a short video: play a line, repeat it out loud.', 2: 'Tell your day out loud for a few minutes. Record it.', 3: 'Shadow the same video again, faster.', 4: 'Answer five questions out loud, or talk with a language partner.', 5: 'Talk with a language partner, or retell a video in your own words.' };
 
+/* January 1, hour by hour. x: what the guide shows when you press Start */
+const DAY1 = [
+  ['d-wake', 'self', '06:00', 30, 'Stretch and wake up', 'Slow and easy, get the blood moving. Slept late? Start later, the day still works.', [['time', 'Neck, shoulders, hips', 'Slow circles, breathe. Nothing should hurt.', 8], ['time', 'Legs', 'Hamstrings, quads, calves. 30 seconds each side, twice.', 12], ['time', 'Wake up the body', '15 slow squats, 10 push-ups, arm circles. Repeat, no rush.', 10]]],
+  ['d-morn', 'self', '06:45', 60, 'Breakfast, bed, shower', 'Make your bed before you touch your phone.'],
+  ['d-fr1', 'french', '10:00', 15, 'Record your French, first take', 'On video, before you study. Mistakes and all.', [['do', 'Record yourself', 'Qui es-tu, et qu’est-ce que tu veux cette année ? Answer for as long as you can. If you freeze, keep the camera on.', 'One take']]],
+  ['d-fr2', 'french', '10:15', 60, 'Watch and repeat', 'One short video in easy French, then copy it out loud.', [['time', 'Watch it once', 'Choose a video of about 5 minutes. Just understand it.', 10, 'Easy French se présenter'], ['time', 'Repeat it out loud', 'One sentence at a time. Copy the melody, not only the words.', 35, 'Easy French se présenter'], ['time', 'Use it', 'Je m’appelle…, j’étudie…, cette année je veux… Say ten sentences about you.', 15]]],
+  ['d-fr3', 'french', '11:30', 50, 'Listen to the news in easy French', 'Journal en français facile. Write down 5 new words.', [['time', 'Listen without the text', 'Catch the topics, not every word.', 12, 'RFI'], ['time', 'Listen and read', 'Now with the text. Write 5 new words.', 23, 'RFI'], ['time', 'Say it', 'Tell one news story in your own words, using your 5 words.', 15]]],
+  ['d-fr4', 'french', '12:30', 20, 'Record your French again', 'The same question. Then watch both takes.', [['do', 'Record yourself again', 'Qui es-tu, et qu’est-ce que tu veux cette année ? Save both videos in an album called 2027.', 'One take']]],
+  ['d-jump', 'ball', '15:00', 25, 'Measure your jump', 'Fresh legs first. Write the numbers in Progress.', [['time', 'Warm up', 'Easy skips, leg swings, 15 squats, 20 small ankle hops, 3 easy jumps.', 8], ['do', 'Mark your reach', 'Feet flat next to a wall, arm straight up. Mark the highest point with a damp finger or tape.', 'One mark'], ['do', 'Jump and mark', 'From standing, touch as high as you can. Rest a full minute between tries.', '3 tries'], ['do', 'Measure the gap', 'Use the Measure app on your iPhone, or a letter-size sheet of paper: its long side is 11 inches. Then save it in Progress.', 'Write it down']]],
+  ['d-db', 'ball', '15:30', 30, 'Light dumbbells', 'Mostly upper body. Save your legs for the court.', 'DB'],
+  ['d-film', 'ball', '16:10', 70, 'Court: film your shot', 'Leave now to be there at 4:30. The sun sets around 5:30.', 'FILM'],
+  ['d-hand', 'ball', '17:20', 25, 'Ball handling', 'Weak hand first, eyes up.', 'HAND'],
+  ['d-game', 'ball', '17:45', 90, 'Games, or more shooting', 'If your friends come, one job: decide within two seconds. If not, keep shooting under the lights.']
+];
+
 /* One-day events */
 const EVENTS = [
-  ['2027-01-02', 'Baseline day: reach, jump, posture photo', 'Write the numbers in Progress.', 'test'],
-  ['2027-01-03', 'First French recording', 'Record yourself speaking for as long as you can.', 'test'],
+  ['2027-01-01', 'Day one', 'Film your shot, record your French, measure your jump. You will compare all of it with December.', 'test'],
   ['2027-01-13', 'Class hours come out', 'Look for 8:00 to 14:00 if you can, no big gaps, nothing online at night.', 'date'],
   ['2027-01-14', 'Choose teachers and classes', 'Then type your class hours in Settings. The whole semester rebuilds itself.', 'date'],
   ['2027-01-25', 'Classes start', 'Two lighter weeks first. Full schedule from February 8.', 'date'],
@@ -254,7 +269,7 @@ const mm = t => { const [h, m] = String(t).split(':').map(Number); return h * 60
 const hh = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
 const okT = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const GUESS = { 1: ['08:00', '14:00'], 2: ['08:00', '14:00'], 3: ['08:00', '14:00'], 4: ['08:00', '14:00'], 5: ['08:00', '14:00'] };
-const RULE = { calc: [1, 45], study: [1, 45], deep: [1, 60], legs: [2, 25], court: [2, 75], court2: [2, 75], speak: [3, 10], code: [3, 30], proj: [3, 45], bus: [3, 15], review: [1, 15], eng: [4, 25], hw: [5, 30] };
+const RULE = { calc: [1, 45], study: [1, 45], deep: [1, 60], legs: [2, 25], shoot: [2, 60], court: [2, 75], court2: [2, 75], speak: [3, 10], code: [3, 30], proj: [3, 45], bus: [3, 15], review: [1, 15], eng: [4, 25], hw: [5, 30] };
 
 /* The fixed shape of a date: when you wake, sleep and are at school */
 function shape(s, S) {
@@ -269,6 +284,7 @@ function shape(s, S) {
 /* What belongs on a date, before it has times */
 function todo(s, S, heavy) {
   const h = shape(s, S), { ph, br, wd, term, cls, out, wake, bed } = h; if (!ph) return { h, list: [] };
+  if (s === '2027-01-01') { const L = DAY1.map(([id, area, at, mins, title, note, x]) => ({ id, area, title, note, mins, x, prio: 2, short: Math.min(20, mins), pref: mm(at), fix: mm(at), win: [[360, bed - 42]] })); for (const t of [WORD, PM]) L.push({ ...t, prio: 0, short: t.mins, fix: bed - (t.id === 'pm' ? 30 : 40), win: [[360, bed]] }); return { h: { ...h, wake: 360 }, list: L }; }
   const base = ph.id === 'spring' || ph.id === 'fall' ? (br ? WEEK.brk : WEEK.spring) : ph.id === 'summer' && br ? WEEK.close : WEEK[ph.id];
   const hot = ph.id === 'summer', wk = weekNo(s), subs = (ph.id === 'fall' ? S.subsFall : S.subsSpring) || [], list = [];
   for (const t of base) {
@@ -282,6 +298,7 @@ function todo(s, S, heavy) {
     if (t.id === "calc" && JAN[s]) x.note = JAN[s][0] + "."; if (t.id === "code" && JAN[s]) x.note = JAN[s][1] + ".";
     if (t.id === 'study') { x.sub = subs.length ? subs[(wd - 1) % subs.length] : ''; x.half = wd % 2 ? 'calculus' : 'code'; x.note = (x.sub || 'Your hardest subject') + ', then ' + (wd % 2 ? 'calculus problems' : 'code without help') + '.'; x.pref = out ? (out[0] - wake >= 165 ? wake + 45 : out[1] + 60) : 600; }
     if (t.id.startsWith('court')) { x.id = 'court'; x.job = JOBS[((wk % 4) + 4) % 4]; x.note = 'Your one job: ' + x.job; x.mins = t.mins; x.win = hot ? [[wake + 15, 600], [1065, 1245]] : [[wake + 40, 690], [960, 1245]]; x.title = 'Court'; }
+    if (t.id === 'shoot') { const m = +s.slice(5, 7); x.pref = m < 3 || m > 10 ? 945 : m < 6 || m > 9 ? 1005 : 1065; x.win = [[x.pref - 60, 1245]]; x.note = 'Slow and relaxed. No jumping contests, just your form.'; }
     if (t.id === 'speak') x.note = SPEAK[wd] || SPEAK[2];
     if (t.id === 'legs') { if (hot) x.win = [[wake + 30, 660], [1080, bed - 75]]; if (wk % 4 === 3) { x.easy = true; x.note = 'Easy week: half the jumps.'; } }
     list.push(x);
@@ -310,15 +327,15 @@ function place(list, h, busy = [], from = 0) {
 function options(cur, h, now, done, why, busy) {
   const res = [], seen = new Set(), names = l => l.map(t => t.title);
   const mk = (name, text, f) => {
-    const keep = [], move = []; for (const t of cur) { const e = mm(t.at) + t.mins; if (done.includes(t.id) || ['am', 'pm', 'word'].includes(t.id) || t.inOut) keep.push({ ...t, fix: mm(t.at) }); else { const x = f({ ...t, mins: t.full || t.mins, short: t.short || Math.min(20, t.mins), prio: t.prio ?? 2, pref: Math.max(mm(t.at), now), win: ['court', 'legs', 'review'].includes(t.id) && t.win ? t.win : [[h.wake + 15, h.bed - 42]] }); if (x) move.push(x); } }
+    const keep = [], move = []; for (const t of cur) { const e = mm(t.at) + t.mins; if (done.includes(t.id) || ['am', 'pm', 'word'].includes(t.id) || t.inOut) keep.push({ ...t, fix: mm(t.at) }); else { const x = f({ ...t, mins: t.full || t.mins, short: t.short || Math.min(20, t.mins), prio: t.prio ?? 2, pref: Math.max(mm(t.at), now), win: ['court', 'shoot', 'legs', 'review'].includes(t.id) && t.win ? t.win : [[h.wake + 15, h.bed - 42]] }); if (x) move.push(x); } }
     const r = place([...keep, ...move], h, busy, now + 5), key = r.list.map(t => t.id + t.at + t.mins).join(); if (seen.has(key)) return; seen.add(key);
     const gone = cur.filter(t => !r.list.some(x => x.id === t.id)); if (r.list.filter(t => !done.includes(t.id) && t.fix == null).length || !res.length) res.push({ name: gone.length && name === 'Keep everything' ? 'Fit as much as possible' : name, text: gone.length && name === 'Keep everything' ? 'The most important first.' : text, list: r.list, gone: names(gone) });
   };
-  const home = t => why === 'nocourt' && t.id === 'court' ? { ...t, title: 'Ball handling at home', note: 'Low dribbles, weak hand first, eyes up.', mins: 25, short: 15, home: true, win: [[h.wake + 30, h.bed - 60]] } : t;
+  const home = t => why === 'nocourt' && ['court', 'shoot'].includes(t.id) ? { ...t, title: 'Ball handling at home', note: 'Low dribbles, weak hand first, eyes up.', mins: 25, short: 15, home: true, win: [[h.wake + 30, h.bed - 60]] } : t;
   if (why !== 'tired') mk('Keep everything', 'Same tasks, new times.', home);
   mk('Shorter day', 'Every task in its short version.', t => { const x = home(t); return { ...x, mins: x.short }; });
   if (why !== 'tired') mk('Finish early', 'Back to back, so the night is free.', t => ({ ...home(t), pref: now }));
-  mk('Small wins', 'A few short ones. Good for a broken day.', t => { const x = home(t); if (x.id === 'court') return { ...x, title: 'Ball handling at home', note: 'Low dribbles, weak hand first, eyes up.', home: true, mins: 20, short: 15, prio: 2, win: [[h.wake + 15, h.bed - 42]] }; if (x.prio <= 1 && x.id !== 'review') return { ...x, mins: 20, short: 15 }; return { ...x, mins: x.id === 'speak' ? 10 : x.short }; });
+  mk('Small wins', 'A few short ones. Good for a broken day.', t => { const x = home(t); if (['court', 'shoot'].includes(x.id)) return { ...x, title: 'Ball handling at home', note: 'Low dribbles, weak hand first, eyes up.', home: true, mins: 20, short: 15, prio: 2, win: [[h.wake + 15, h.bed - 42]] }; if (x.prio <= 1 && x.id !== 'review') return { ...x, mins: 20, short: 15 }; return { ...x, mins: x.id === 'speak' ? 10 : x.short }; });
   mk('Only what matters', 'One study block and one more thing. The rest can wait.', (n => t => { const x = home(t); if (x.prio <= 1) return { ...x, mins: Math.min(x.mins, Math.max(45, x.short)) }; if (x.prio <= 2 && !n++ && why !== 'tired') return { ...x, mins: x.short }; return x.id === 'speak' && why === 'tired' ? { ...x, mins: 10 } : null; })(0));
   return res;
 }
@@ -352,11 +369,14 @@ const EX = {
   pace: ['Change of speed', 'Dribble slowly, then explode for two dribbles past a cone or bottle. Stop hard. Repeat.', 'Going the same speed the whole time.', 'change of pace dribble basketball drill'],
   spots: ['Game shots, 5 spots', 'Both corners, both wings, top. Sprint in, catch your own spin, shoot. Five makes per spot.', 'Standing still between shots.', 'five spot shooting drill basketball alone'],
   ft: ['Free throws, tired', 'Run two lines, then shoot. Same routine every time: breathe, bounce, shoot.', 'Changing your routine after a miss.', 'free throw routine form basketball'],
+  onehand: ['One-hand shots, close', 'One step from the rim, only your shooting hand. Elbow under the ball, push up, finish with your fingers pointing down into the rim.', 'Moving back before it feels the same every time.', 'one hand form shooting basketball close range'],
+  arc: ['High arc, close', 'Two steps from the rim, both hands. Release high and up, so the ball drops into the rim from above. Hold your hand up until it lands.', 'A flat, fast ball. Aim up, not forward.', 'how to shoot with more arc basketball'],
+  ladder: ['The ladder', 'Shoot 10 from one spot. If 7 go in and your form felt the same, take one big step back. If not, stay or step in. The 3-point line is just the last step.', 'Pushing with your arms when you get far. The distance comes from your legs.', 'basketball shooting range progression form legs'],
   slides: ['Defensive slides', 'Low, wide feet, slide without crossing them. Talk out loud: "ball, ball".', 'Standing up tall.', 'defensive slides basketball drill'],
   cuts: ['Moving without the ball', 'Pass to a wall or an imaginary teammate, cut to the rim right away, catch and finish.', 'Passing and watching.', 'how to move without the ball basketball cutting'],
   handle: ['Ball handling at home', 'Low dribbles with each hand, then crossovers, then between the legs. Quiet floor? Do it with your eyes closed.', 'Dribbling above your knee.', 'ball handling workout at home basketball small space']
 };
-const GROUPS = [['Jumps', ['warm', 'squatjump', 'maxjump', 'approach', 'broad', 'hops', 'tuck', 'drop', 'bound']], ['Legs, with your dumbbells', ['split', 'rfe', 'goblet', 'rdl', 'bridge', 'calf']], ['Upper body, with your dumbbells', ['push', 'row', 'press', 'plank']], ['Court', ['mikan', 'weak', 'pace', 'spots', 'ft', 'slides', 'cuts', 'handle']], ['Posture', ['chin', 'wall', 'door']]];
+const GROUPS = [['Jumps', ['warm', 'squatjump', 'maxjump', 'approach', 'broad', 'hops', 'tuck', 'drop', 'bound']], ['Legs, with your dumbbells', ['split', 'rfe', 'goblet', 'rdl', 'bridge', 'calf']], ['Upper body, with your dumbbells', ['push', 'row', 'press', 'plank']], ['Your shot', ['onehand', 'arc', 'ladder']], ['Court', ['mikan', 'weak', 'pace', 'spots', 'ft', 'slides', 'cuts', 'handle']], ['Posture', ['chin', 'wall', 'door']]];
 const JUMPS = [['2027-02-08', [['squatjump', 4, 5], ['broad', 3, 4], ['hops', 2, 10]]], ['2027-03-22', [['maxjump', 5, 4], ['broad', 4, 4], ['hops', 2, 12]]], ['2027-06-07', [['approach', 6, 3], ['tuck', 3, 5], ['drop', 4, 4]]], ['2027-08-23', [['approach', 8, 3], ['bound', 3, 5], ['drop', 4, 5]]], ['2028-01-01', [['approach', 6, 3], ['broad', 4, 4]]]];
 const STRENGTH = { 1: [['split', 4, 8, 1], ['rdl', 3, 8, 1], ['calf', 3, 12, 1], ['push', 3, 0], ['plank', 3, 30]], 4: [['split', 4, 8, 1], ['bridge', 3, 10, 1], ['calf', 3, 12, 1], ['row', 3, 10, 1], ['press', 3, 8]] };
 
@@ -370,6 +390,14 @@ function legSteps(s, o = {}) {
   st.pop(); return st;
 }
 const courtSteps = (mins, job, home) => home ? [{ kind: 'time', ex: 'handle', secs: 600 }, { kind: 'time', ex: 'weak', secs: 480 }, { kind: 'time', ex: 'slides', secs: 240 }] : [{ kind: 'time', ex: 'mikan', secs: 420 }, { kind: 'time', ex: 'weak', secs: 300 }, { kind: 'time', ex: 'pace', secs: 300 }, { kind: 'do', ex: 'spots', text: '5 makes at each spot' }, { kind: 'do', ex: 'ft', text: '10 free throws' }, ...(mins > 90 ? [{ kind: 'time', ex: 'cuts', secs: 300 }] : []), { kind: 'do', title: 'Games', how: 'Your one job today: ' + job + ' If you did it, it was a good day, whatever the score. No one to play with? Repeat the 5 spots, faster.', text: '1v1 or 3v3' }];
+
+const shootSteps = () => [{ kind: 'do', ex: 'onehand', text: '25 makes' }, { kind: 'do', ex: 'arc', text: '25 makes' }, { kind: 'do', ex: 'ladder', text: 'From the front' }, { kind: 'do', ex: 'ladder', text: 'From one side' }, { kind: 'do', title: 'Film 10 shots', how: 'From the side, at the farthest spot where your form still held. Keep all 10. Remember that spot: it is your range today.', text: 'Same spot every week' }, { kind: 'do', title: 'Just shoot', how: 'No counting. Enjoy the view and feel the shot.', text: 'As long as you like' }];
+function day1Steps(t) {
+  if (t.x === 'DB') { const st = []; for (const [id, n, r] of [['push', 3, 'Stop two before failure'], ['row', 3, '10 per arm'], ['press', 3, '8 reps'], ['calf', 2, '10 per leg']]) for (let i = 1; i <= n; i++) st.push({ kind: 'do', ex: id, set: i, of: n, text: r }, { kind: 'rest', secs: 60 }); st.push({ kind: 'time', ex: 'plank', secs: 30 }); return st; }
+  if (t.x === 'FILM') return [{ kind: 'time', ex: 'mikan', secs: 300 }, { kind: 'do', title: 'Film from the side', how: 'From the free throw line. Your whole body and the rim in the frame. Keep every shot, misses included.', text: '10 shots' }, { kind: 'do', title: 'Film from the front', how: 'Same spot, same shot. This is your before.', text: '10 shots' }, { kind: 'do', ex: 'onehand', text: '25 makes' }, { kind: 'do', ex: 'arc', text: '25 makes' }];
+  if (t.x === 'HAND') return [{ kind: 'time', ex: 'weak', secs: 600 }, { kind: 'time', ex: 'pace', secs: 600 }];
+  return t.x.map(([kind, title, how, v, link]) => kind === 'time' ? { kind, title, how, secs: v * 60, link: link ? link === 'RFI' ? LINKS.rfi[2] : yt(link) : '' } : { kind, title, how, text: v });
+}
 
 /* French: one topic a week, twice in the year. The second time, longer and without notes. */
 const FR = [['Se présenter', 'Qui es-tu, et qu’est-ce que tu veux cette année ?', 'Je m’appelle…, j’étudie…', 'My name is…, I study…'], ['Ma journée', 'Raconte ta journée, du matin au soir.', 'D’abord…, ensuite…, enfin…', 'First…, then…, finally…'], ['Ma ville', 'Comment est ta ville ? Qu’est-ce que tu aimes ?', 'Ce que j’aime le plus, c’est…', 'What I like most is…'], ['Le basket', 'Pourquoi est-ce que tu joues au basket ?', 'Je joue depuis…', 'I have been playing for…'], ['Ma famille', 'Parle d’une personne de ta famille.', 'Je m’entends bien avec…', 'I get along well with…'], ['Les études', 'Qu’est-ce que tu étudies, et pourquoi ?', 'Ce qui m’intéresse, c’est…', 'What interests me is…'], ['Hier', 'Qu’est-ce que tu as fait hier ?', 'Hier, je suis allé… et j’ai…', 'Yesterday I went… and I…'], ['Quand j’étais petit', 'Comment étais-tu quand tu étais enfant ?', 'Quand j’étais petit, je…', 'When I was little, I used to…'], ['Mes projets', 'Qu’est-ce que tu vas faire cet été ?', 'J’ai l’intention de…', 'I intend to…'], ['Au restaurant', 'Commande un repas complet, à voix haute.', 'Je voudrais…, s’il vous plaît.', 'I would like…, please.'], ['Demander son chemin', 'Explique le chemin de ta maison au parc.', 'Allez tout droit, puis tournez à gauche.', 'Go straight, then turn left.'], ['La santé', 'Tu es malade. Explique au médecin.', 'J’ai mal à… depuis deux jours.', 'My… has hurt for two days.'], ['Mon opinion', 'Le téléphone : utile ou dangereux ?', 'À mon avis…, parce que…', 'In my opinion…, because…'], ['Comparer', 'Compare le Mexique et la France.', '… est plus grand que…, mais…', '… is bigger than…, but…'], ['La musique', 'Quelle musique écoutes-tu, et quand ?', 'Ça me fait penser à…', 'It makes me think of…'], ['Un problème', 'Raconte un problème et comment tu l’as résolu.', 'Le problème, c’est que…', 'The problem is that…'], ['Au téléphone', 'Appelle pour prendre un rendez-vous.', 'Je vous appelle pour…', 'I am calling to…'], ['Le logement', 'Décris ton appartement idéal à Paris.', 'Je cherche un appartement qui…', 'I am looking for a flat that…'], ['Si je pouvais', 'Si tu avais un million, que ferais-tu ?', 'Si j’avais…, je ferais…', 'If I had…, I would do…'], ['Un film', 'Raconte un film sans dire le titre.', 'C’est l’histoire d’un homme qui…', 'It is the story of a man who…'], ['Le travail', 'Quel travail voudrais-tu faire, et où ?', 'J’aimerais travailler dans…', 'I would like to work in…'], ['Se plaindre', 'Ta commande est arrivée cassée. Que dis-tu ?', 'Je ne suis pas satisfait de…', 'I am not satisfied with…'], ['Être d’accord ou pas', 'Tout le monde doit-il aller à l’université ?', 'Je suis d’accord, mais…', 'I agree, but…'], ['Expliquer', 'Explique une règle de basket à un débutant.', 'Ça sert à…, il faut que…', 'It is used for…, you must…'], ['Un entretien', 'Pourquoi veux-tu étudier en France ?', 'Je suis motivé parce que…', 'I am motivated because…'], ['Le bilan', 'Qu’est-ce que tu as appris cette année ?', 'J’ai appris à…', 'I have learned to…']];
@@ -571,6 +599,7 @@ const bars = A => Object.entries(A).map(([k, [a, b]]) => `<div class="bar"><b>${
 const up = () => { const f = keys('w/').sort().map(k => get(k)); let u = 0; for (const x of f) u = Math.max(0, Math.min(6, u + (x === 'easy' ? 1 : x === 'hard' ? -1 : 0))); return u; };
 function steps(t) {
   const s = cur, m = t.mins;
+  if (t.x) return day1Steps(t); if (t.id === 'shoot') return t.home ? courtSteps(m, '', true) : shootSteps();
   if (t.id === 'legs') return legSteps(s, { half: m <= 30, easy: t.easy, up: up() });
   if (t.id === 'court') return courtSteps(m, t.job, t.home);
   if (t.id === 'speak') return frenchSteps(s, m); if (t.id === 'bus') return frenchSteps(s, m, true);
@@ -623,7 +652,7 @@ $('cal').onchange = e => put(`d/${e.target.dataset.d}/${e.target.dataset.id}`, e
 
 /* Train */
 $('exl').innerHTML = GROUPS.map(([g, l]) => `<h2 class="sec">${g}</h2><div class="ex">${l.map(i => { const e = EX[i]; return `<details class="glass"><summary>${e[0]}</summary><p>${e[1]}</p><p class="soft">Avoid: ${e[2]}</p><p><a class="lk" target="_blank" rel="noopener" href="${esc(yt(e[3]))}">Watch videos</a></p></details>`; }).join('')}</div>`).join('');
-function drawTrain() { const t = clamp(today()); let d = t, x; for (let i = 0; i < 9 && !x; i++) { d = add(t, i); if (d > '2027-12-31') break; x = list(d).find(y => (y.id === 'legs' || y.id === 'court') && !isDone(d, y.id)); } $('trT').innerHTML = x ? `<p class="soft">${d === t ? 'Today' : fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}, ${x.at}</p><h2>${esc(x.title)}</h2><p>${esc(x.note)} ${x.mins} min.</p><p class="soft" style="margin-top:6px">${x.id === 'legs' ? 'Jumps first, then strength with your dumbbells. It counts your rests for you.' : 'Finishing, weak hand, game shots, free throws, then games.'}</p><button class="pri" data-go="${d}/${x.id}" style="margin-top:14px">Start it now</button>` : '<h2>Rest</h2><p>No session in the next days.</p>'; }
+function drawTrain() { const t = clamp(today()); let d = t, x; for (let i = 0; i < 9 && !x; i++) { d = add(t, i); if (d > '2027-12-31') break; x = list(d).find(y => ['legs', 'court', 'shoot', 'd-film', 'd-db'].includes(y.id) && !isDone(d, y.id)); } $('trT').innerHTML = x ? `<p class="soft">${d === t ? 'Today' : fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}, ${x.at}</p><h2>${esc(x.title)}</h2><p>${esc(x.note)} ${x.mins} min.</p><p class="soft" style="margin-top:6px">${x.id === 'legs' ? 'Jumps first, then strength with your dumbbells. It counts your rests for you.' : x.id !== 'court' ? 'It guides you step by step.' : 'Finishing, weak hand, game shots, free throws, then games.'}</p><button class="pri" data-go="${d}/${x.id}" style="margin-top:14px">Start it now</button>` : '<h2>Rest</h2><p>No session in the next days.</p>'; }
 $('trT').onclick = e => { const g = e.target.dataset.go; if (g) { const [d, id] = g.split('/'), x = list(d).find(y => y.id === id); cur = clamp(today()); start({ ...x }); } };
 
 /* Learn */
@@ -648,7 +677,7 @@ $('mL').onclick = e => { const { y, n, del } = e.target.dataset, k = y || n || d
 const tests = () => keys('t/').map(k => ({ ...get(k), k })).filter(t => /^\d{4}-\d\d-\d\d$/.test(t.date)).sort((a, b) => a.date < b.date ? -1 : 1), vert = t => t.reach > 0 && t.touch > 0 ? Math.round((t.touch - t.reach) * 10) / 10 : null;
 function drawChart() { const w = $('chart').clientWidth || 600, h = 220, X = d => 44 + (D(d) - D('2027-01-01')) / 864e5 / 364 * (w - 84), Y = v => h - 28 - (Math.min(42, Math.max(8, v)) - 8) / 34 * (h - 50), P = tests().filter(t => vert(t) !== null && t.date.startsWith('2027'));
   let s = [24, 30].map(v => `<line x1="44" x2="${w - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff30" stroke-width="2"/><text x="0" y="${Y(v) + 5}" fill="#d3ccd2" font-size="14">${v} in</text>`).join('') + ['01', '04', '07', '10'].map(m => `<text x="${X('2027-' + m + '-01')}" y="${h - 4}" fill="#d3ccd2" font-size="14">${fmt('2027-' + m + '-01', { month: 'short' })}</text>`).join('');
-  s += P.length ? `<polyline fill="none" stroke="#fff" stroke-width="3" points="${P.map(t => X(t.date) + ',' + Y(vert(t))).join(' ')}"/>` + P.map(t => `<circle cx="${X(t.date)}" cy="${Y(vert(t))}" r="8" fill="var(--ball)"/><text x="${X(t.date) + 12}" y="${Y(vert(t)) - 10}" fill="#fff" font-weight="600" font-size="15">${vert(t)}</text>`).join('') : `<text x="${w / 2}" y="${Y(27) + 5}" text-anchor="middle" fill="#fff" font-size="16">Your first jump goes here on January 2</text>`; $('chart').setAttribute('viewBox', `0 0 ${w} ${h}`); $('chart').innerHTML = s; }
+  s += P.length ? `<polyline fill="none" stroke="#fff" stroke-width="3" points="${P.map(t => X(t.date) + ',' + Y(vert(t))).join(' ')}"/>` + P.map(t => `<circle cx="${X(t.date)}" cy="${Y(vert(t))}" r="8" fill="var(--ball)"/><text x="${X(t.date) + 12}" y="${Y(vert(t)) - 10}" fill="#fff" font-weight="600" font-size="15">${vert(t)}</text>`).join('') : `<text x="${w / 2}" y="${Y(27) + 5}" text-anchor="middle" fill="#fff" font-size="16">Your first jump goes here on January 1</text>`; $('chart').setAttribute('viewBox', `0 0 ${w} ${h}`); $('chart').innerHTML = s; }
 
 function drawProgress() {
   let h = '', c = 0; for (let m = 1; m <= 12; m++) { const q = '2027-' + String(m).padStart(2, '0'), n = new Date(2027, m, 0).getDate(); h += `<span>${fmt(q + '-01', { month: 'short' })}</span>`; for (let d = 1; d <= 31; d++) { if (d > n) { h += '<span></span>'; continue; } const s = q + '-' + String(d).padStart(2, '0'), p = share(s); if (p) c++; h += `<button data-d="${s}" class="${p >= .6 ? 'f' : p ? 'h' : ''}${s === today() ? ' now' : ''}" aria-label="${fmt(s, { month: 'long', day: 'numeric' })}"></button>`; } }
@@ -698,7 +727,7 @@ $('bL').onclick = e => { if (e.target.dataset.bx) { put(e.target.dataset.bx, nul
 $('bAdd').onclick = () => { act = { ok: () => { const days = [...document.querySelectorAll('#bD input:checked')].map(i => i.value), a = $('ba').value, b = $('bb').value; if (!days.length || !okT(a) || !okT(b) || mm(b) <= mm(a)) return $('bE').textContent = 'Choose at least one day, and an end after the start.'; put('b/' + uid(), { label: $('bl').value.trim(), days, a, b, from: clamp(today()), until: $('bu').value || '2027-12-31' }); shut(); } }; sheet(`<h2>A time I’m always busy</h2><label class="lb" for="bl">What is it?</label><input id="bl" maxlength="60"><span class="lb">Days</span><div class="dy" id="bD">${dayBox([])}</div><div class="form"><label>From<input type="time" id="ba" value="16:00"></label><label>To<input type="time" id="bb" value="18:00"></label><label>Until<input type="date" id="bu" min="2027-01-01" max="2027-12-31" value="${phaseOf(clamp(today()), set()).to}"></label></div><p id="bE" role="status"></p><div class="row" style="margin-top:16px">${btn('ok', 'Save', 1)}<button data-close>Cancel</button></div>`); };
 
 /* Reminders */
-const MAIN = ['study', 'deep', 'calc', 'legs', 'court', 'speak', 'review'];
+const MAIN = ['study', 'deep', 'calc', 'legs', 'court', 'shoot', 'speak', 'review'];
 function reminders(n) { const k = get('s/rem', 'all'), lead = Math.min(60, Math.max(0, +get('s/lead', 10) || 0)), o = []; if (k === 'off') return o; for (let i = 0; i < n; i++) { const d = add(today(), i); if (d < '2027-01-01' || d > '2027-12-31') continue; for (const t of list(d)) { if (t.id === 'word' || t.opt || isDone(d, t.id) || (k === 'key' && !MAIN.includes(t.id) && !t.own)) continue; o.push({ id: d.replace(/-/g, '') + '-' + t.id, at: Math.floor(+D(d).setHours(0, mm(t.at) - lead, 0, 0) / 1000), start: t.at, d, mins: t.mins, title: t.title, text: (lead ? 'At ' + t.at + '. ' : '') + t.mins + ' min' }); } if (D(d).getDay() !== 0) o.push({ id: d.replace(/-/g, '') + '-ask', at: Math.floor(+D(d).setHours(20, 45, 0, 0) / 1000), start: '20:45', d, mins: 5, title: 'How was today?', text: 'Four quick questions. Skip any of them.' }); for (const e of eventsOn(d)) o.push({ id: d.replace(/-/g, '') + '-ev' + EVENTS.indexOf(e), at: Math.floor(+D(d).setHours(9, 0, 0, 0) / 1000), start: '09:00', d, mins: 10, title: e[1], text: e[2] }); } return o; }
 const topic = () => { let t = get('s/topic'); if (!/^plan-[a-z0-9]{20,}$/.test(t || '')) { t = 'plan-' + [...crypto.getRandomValues(new Uint8Array(24))].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''); put('s/topic', t); } return t; };
 const RK = 'plan2027-notified', FK = 'plan2027-notify'; async function pop(t, b, tag) { const o = { body: b, tag, icon: 'icon-192.png' }; try { const r = await navigator.serviceWorker?.getRegistration(); if (r) return await r.showNotification(t, o); } catch (e) {} try { new Notification(t, o); } catch (e) {} }
