@@ -773,8 +773,8 @@ function drawSync() { $('syNow').hidden = $('syOff').hidden = !Y; if (Y) { $('y-
 const b64 = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 8192) r += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(r); }, un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const ERR = { 401: 'The token is wrong or expired', 403: 'The token needs Contents: read and write', 404: 'Repository not found. Check the name and the token' }, bad = s => ({ m: ERR[s] || 'GitHub answered ' + s });
 const calm = () => !$('dlg').open && !$('sheet').open && !P && (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.type === 'checkbox');
-async function sync() {
-  if (!Y || busy) return; if (!navigator.onLine) return say('Offline. It will sync later'); busy = true; say('Syncing');
+async function sync(quiet) {
+  if (!Y || busy) return; if (!navigator.onLine) return say('Offline. It will sync later'); busy = true; if (quiet !== true) say('Syncing');
   const U = `https://api.github.com/repos/${encodeURIComponent(Y.user)}/${encodeURIComponent(Y.repo)}`, H = { Authorization: 'Bearer ' + Y.token, Accept: 'application/vnd.github+json' };
   const read = async f => { const r = await fetch(`${U}/contents/${f}?t=${Date.now()}`, { headers: H, cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (!j.content) throw { m: 'The data file could not be read' }; return { sha: j.sha, v: JSON.parse(un64(j.content)) }; } if (r.status !== 404) throw bad(r.status); const q = await fetch(U, { headers: H, cache: 'no-store' }); if (!q.ok) throw bad(q.status); return { v: null }; };
   const write = (f, v, sha) => fetch(`${U}/contents/${f}`, { method: 'PUT', headers: H, body: JSON.stringify({ message: 'Sync', content: b64(JSON.stringify(v)), ...(sha ? { sha } : {}) }) });
@@ -810,7 +810,7 @@ addEventListener('keydown', e => { if (P && e.key === 'Escape') { closeP(); draw
 let rz, dayNow = today(), min0 = -1; addEventListener('hashchange', show); addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { paint(); clock(); if (!$('v-progress').hidden) drawChart(); }, 150); });
 addEventListener('online', sync); document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(true); sync(); if (P) try { navigator.wakeLock?.request('screen').then(l => lock = l).catch(() => {}); } catch (e) {} } else if (dirty) sync(); });
 function beat(f) { ring(); if (nowM() === min0 && !f) return; min0 = nowM(); clock(); if (today() !== dayNow) { if (cur === clamp(dayNow)) cur = clamp(today()); dayNow = today(); } if (min0 % 10 === 0 || f) paint(); if (!$('v-today').hidden && calm()) drawToday(); }
-setInterval(beat, 5000); setInterval(() => { if (!document.hidden) sync(); }, 120000);
+setInterval(beat, 5000); setInterval(() => { if (!document.hidden) sync(true); }, 15000); addEventListener('focus', () => sync(true)); addEventListener('pageshow', () => sync(true));
 paint(); clock(); drawSync(); show(); sync(); if (!local.get('plan2027-intro')) tour();
 
 }
